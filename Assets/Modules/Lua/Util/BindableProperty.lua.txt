@@ -1,0 +1,40 @@
+-- BindableProperty.lua
+local BindableProperty = {}
+BindableProperty.__index = BindableProperty
+
+function BindableProperty.New(initialValue)
+    local obj = {
+        _value = initialValue,
+        _listeners = {} -- 观察者列表
+    }
+    setmetatable(obj, BindableProperty)
+    return obj
+end
+
+-- 获取当前值
+function BindableProperty:Get()
+    return self._value
+end
+
+-- 设置新值（如果值改变，则通知所有监听者）
+function BindableProperty:Set(newValue)
+    if self._value ~= newValue then
+        self._value = newValue
+        for _, callback in ipairs(self._listeners) do
+            callback(newValue)
+        end
+    end
+end
+
+-- 绑定监听（并立即执行一次以初始化UI）
+function BindableProperty:Bind(callback)
+    table.insert(self._listeners, callback)
+    callback(self._value) -- 立即同步当前状态
+end
+
+-- 仅监听变化，不立即执行
+function BindableProperty:Listen(callback)
+    table.insert(self._listeners, callback)
+end
+
+return BindableProperty

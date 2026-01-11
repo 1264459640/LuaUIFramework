@@ -1,0 +1,52 @@
+local LoginView = {}
+
+function LoginView.Awake(self)
+    -- 【1. 获取服务与创建 VM】
+    -- self.GetService 由 LuaWindow(C#) 提供
+    -- 如果 LuaWindow 没有提供 GetService，这里会报错。
+    -- 暂时假设存在，或者我们需要 Mock 一个。
+    local authService = nil
+    if self.GetService then
+        authService = self.GetService("API.UserAuth.IAuthService")
+    end
+    
+    -- 加载 VM 模块并实例化
+    -- 注意：根据你的存放路径，Require 路径可能需要调整。
+    -- 这里假设 Loader 能找到 AssetBundlesLocal 下的模块，或者该目录会被构建到 StreamingAssets/Modules 中
+    local VMClass = require("UI.Login.LoginViewModel")
+    self.vm = VMClass.New(authService)
+    
+    -- 【2. 数据绑定 (VM -> View)】
+    
+    -- 绑定输入框变化到 VM (双向绑定的前半部分)
+    if self.User_Input then
+        self.User_Input.onValueChanged:AddListener(function(val)
+            self.vm.Username:Set(val)
+        end)
+    end
+    
+    -- 绑定加载状态 -> 控制交互
+    self.vm.IsLoading:Bind(function(isLoading)
+        if self.Login_Btn then self.Login_Btn.interactable = not isLoading end
+        if self.Loading_Img then self.Loading_Img.gameObject:SetActive(isLoading) end
+    end)
+    
+    -- 绑定提示文字 -> UI显示
+    self.vm.Tips:Bind(function(txt)
+        if self.Tips_Txt then self.Tips_Txt.text = txt end
+    end)
+    
+    -- 【3. 事件监听 (View -> VM)】
+    if self.Login_Btn then
+        self.Login_Btn.onClick:AddListener(function()
+            self.vm:OnLoginClick()
+        end)
+    end
+end
+
+function LoginView.OnDestroy(self)
+    -- 清理引用，防止内存泄漏
+    self.vm = nil
+end
+
+return LoginView

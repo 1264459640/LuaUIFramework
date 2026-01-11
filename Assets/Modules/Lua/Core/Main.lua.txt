@@ -1,0 +1,5 @@
+-- print("Hello from Main.lua.txt! Lua Core is initializing...")
+-- CS.UnityEngine.print("Hello from Main.lua.txt! Lua Core is initializing...")
+CS.UnityEngine.Debug.Log('Hello from Main.lua.txt! Lua Core is initializing...')
+
+

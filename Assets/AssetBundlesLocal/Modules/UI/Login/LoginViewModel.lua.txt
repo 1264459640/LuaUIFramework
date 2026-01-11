@@ -1,0 +1,72 @@
+local BindableProperty = require("Lua.Util.BindableProperty")
+require("Lua.Util.await")
+-- local Task = CS.System.Threading.Tasks.Task
+
+local LoginViewModel = {}
+
+-- 构造函数接收依赖 (Dependency Injection)
+function LoginViewModel.New(authService)
+    local vm = {}
+    
+    -- 【1. 定义状态】
+    vm.Username = BindableProperty.New("")    -- 输入框内容
+    vm.IsLoading = BindableProperty.New(false) -- 加载状态
+    vm.Tips = BindableProperty.New("Please log in")   -- 提示文字
+    
+    -- 私有服务引用
+    local _authService = authService
+    
+    -- 【2. 定义行为】
+    function vm:OnLoginClick()
+        local user = vm.Username:Get()
+        
+        if user == "" then
+            vm.Tips:Set("Username cannot be empty")
+            return
+        end
+        
+        vm.IsLoading:Set(true)
+        vm.Tips:Set("Connecting to server...")
+        
+        -- 开启 Lua 协程处理异步
+        
+            -- 调用 C# 异步接口 (cs_await 为全局异步桥接)
+            -- 假设 cs_await 和 authService 已经准备好
+            local success = false
+            vm.IsLoading:Set(true)
+            if _authService then
+                CS.UnityEngine.Debug.Log("LoginService")
+                 await(_authService:Login(user), function (result)
+                    success = result
+                    CS.UnityEngine.Debug.Log("LoginService result: " .. tostring(success)) 
+                    vm.IsLoading:Set(false)
+                    if success then
+                        vm.Tips:Set("Login successful!")
+                        -- 可以在这里通知 View 关闭，或者跳转场景
+                    else
+                        vm.Tips:Set("Login failed, please try again")
+                    end
+                end)
+            else
+            --     -- 模拟异步
+                -- local wait = CS.UnityEngine.WaitForSeconds(1)
+                -- coroutine.yield(wait)
+                success = (user == "admin") -- 简单模拟
+                CS.UnityEngine.Debug.Log("Login result: " .. tostring(success))
+                vm.IsLoading:Set(false)
+                if success then
+                    vm.Tips:Set("Login successful!")
+                    -- 可以在这里通知 View 关闭，或者跳转场景
+                else
+                    vm.Tips:Set("Login failed, please try again")
+                end
+            end
+            
+            
+       
+    end
+    
+    return vm 
+end
+
+return LoginViewModel
